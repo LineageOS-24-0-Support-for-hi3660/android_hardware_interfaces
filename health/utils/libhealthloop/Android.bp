@@ -21,31 +21,6 @@ package {
     default_applicable_licenses: ["hardware_interfaces_license"],
 }
 
-bpf {
-    name: "filterPowerSupplyEvents.o_non_vendor",
-    srcs: ["filterPowerSupplyEvents.c"],
-    include_dirs: [
-        "system/bpf/include/bpf",
-        "system/bpf/include/defs",
-    ],
-    visibility: ["//visibility:private"],
-}
-
-bpf {
-    name: "filterPowerSupplyEvents.o",
-    srcs: ["filterPowerSupplyEvents.c"],
-    include_dirs: [
-        "system/bpf/include/bpf",
-        "system/bpf/include/defs",
-    ],
-    // "vendor: true" because all binaries that use this BPF filter are vendor
-    // binaries.
-    vendor: true,
-}
-
-// Since "required" sections are ignored in static library definitions,
-// filterPowerSupplyEvents.o has been added in
-// build/make/target/product/base_vendor.mk.
 cc_library_static {
     name: "libhealthloop",
     vendor_available: true,
@@ -59,7 +34,6 @@ cc_library_static {
         "libcutils",
     ],
     header_libs: [
-        "bpf_headers",
         "libbatteryservice_headers",
         "libhealthd_headers",
         "libutils_headers",
@@ -67,33 +41,4 @@ cc_library_static {
     export_include_dirs: [
         "include",
     ],
-}
-
-cc_genrule {
-    name: "filterPowerSupplyEvents.h",
-    out: ["filterPowerSupplyEvents.h"],
-    srcs: [":filterPowerSupplyEvents.o_non_vendor"],
-    cmd: "cat $(in) | od -v -tx1 | cut -c9- | grep -v '^$$' | sed 's/^/0x/;s/ /, 0x/g;s/^, //;s/$$/,/' > $(out)",
-}
-
-cc_test_host {
-    name: "filterPowerSupplyEventsTest",
-    team: "trendy_team_pixel_system_sw_storage",
-    srcs: [
-        "filterPowerSupplyEventsTest.cpp",
-    ],
-    shared_libs: [
-        "libbase",
-        "libbpf",
-    ],
-    static_libs: [
-        "libgmock",
-    ],
-    generated_headers: [
-        "libbpf_headers",
-    ],
-    device_first_generated_headers: [
-        "filterPowerSupplyEvents.h",
-    ],
-    compile_multilib: "64",
 }
